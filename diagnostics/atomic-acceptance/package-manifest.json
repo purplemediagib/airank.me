@@ -25,7 +25,7 @@
     "app/src/analytics/summary-transport.mjs": "d4310a976fabe72cb958ad4e623f72d1aabf0e4b8329bb82d139f4fef33d6a31",
     "app/src/analytics/summary-worker-control.mjs": "f0233b915338ab0e946bfaedf36925cffb11bb58cd13bdfba65eec87b28703c6",
     "app/src/analytics/summary-worker.mjs": "e7a3f301125b8f9367da04fa959596d5f3acdf67ddec3b0b1a77d5010927d43b",
-    "app/src/api/server.mjs": "ddb01067d48ca9c70a3be46b49be5b5b8fd069ba09acaa65f69ab50b0f7505a7",
+    "app/src/api/server.mjs": "13cd53cba63bb11f05125e3644518f1375dbfe8c891bf5377a56670a066a76aa",
     "app/src/app/auth-config-check.mjs": "6be959bc4ba53f8e3be996c6fa81c9daef9515992a56a4b9e8e6bc78fdef7828",
     "app/src/app/email-auth.mjs": "a4c24fd0381f318ff8bd223db0aa29bc188f6957b7b89a3b085d65c6e1ada3f1",
     "app/src/app/email-migration.mjs": "bfd2b4bcdac40f48d461d3f277a638c5614f58ef17a148800187953b6705f665",
