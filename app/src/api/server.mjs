@@ -32,12 +32,26 @@ const websiteOrigin=new URL(CONFIG.webUrl).origin;
 async function readBody(req,max=3000){return await new Promise((resolve,reject)=>{let bufs=[],length=0;req.on('data',b=>{length+=b.length;if(length>max){reject(Object.assign(new Error('Payload too large'),{status:413}));req.destroy();return;}bufs.push(b)});req.on('end',()=>{try{resolve(JSON.parse(Buffer.concat(bufs).toString('utf8')||'{}'))}catch{reject(Object.assign(new Error('Invalid JSON body'),{status:400}))}});req.on('error',reject)})}
 function rateFingerprint(req){const ip=process.env.TRUST_PROXY_CLIENT_IP==='true'?String(req.headers['x-forwarded-for']||'').split(',')[0].trim():(req.socket.remoteAddress||'unknown');return hmac(ip,process.env.RATE_LIMIT_SECRET);}
 async function ensureSchema(){if(!hasDbConfig())return;try{if(process.env.AUTO_MIGRATE==='true')await migrate();else await sql('SELECT id FROM users LIMIT 1');await sql(scanProfileDDL);schemaReady=true;console.log('Bunny DB connected');}catch(e){console.warn('Bunny DB setup:',errorMessage(e))}}
+// During the Cloud handover keep the original login service and health checks only.
+// Match the same parsed pathname used by route(). No legacy business GET side effects.
+const authOnly = process.env.AIRANK_AUTH_ONLY === 'true';
+function allowedDuringHandover(method, pathname) {
+ const read = pathname === '/healthz' || pathname === '/readyz' ||
+   /^\/v1\/(app|auth)\/(session|google\/(start|callback))$/.test(pathname);
+ const write = /^\/v1\/(app|auth)\/logout$/.test(pathname) ||
+   /^\/v1\/app\/email\/[a-z-]+$/.test(pathname);
+ return (method === 'GET' && read) || (method === 'POST' && write) ||
+   (method === 'OPTIONS' && (read || write));
+}
 async function route(req,res){
  const method=req.method||'GET';const url=new URL(req.url||'/', 'http://localhost');const pathname=url.pathname;const origin=req.headers.origin;
  if(origin && isAllowedOrigin(origin,CONFIG.allowedOrigins)){
   res.setHeader('Access-Control-Allow-Origin',origin);res.setHeader('Access-Control-Allow-Credentials','true');res.setHeader('Vary','Origin');res.setHeader('Access-Control-Allow-Headers','Content-Type,X-Scan-Token');res.setHeader('Access-Control-Allow-Methods','GET,POST,OPTIONS');
  }
  res.setHeader('Cache-Control','no-store');
+ if(authOnly && !allowedDuringHandover(method, pathname)) {
+  return json(res,503,{error:'Business API moved to Cloud',code:'AIRANK_AUTH_ONLY'});
+ }
  if(pathname.startsWith('/v1/public-check/'))return publicCheckHttp(req,res);
  if(isAppPath(pathname) || (req.headers['x-airank-client'] && /^\/v1\/scans(?:\/|$)/.test(pathname)))return appRoute(req,res,url);
  if(/^Bearer\s+airank_rt_/i.test(req.headers.authorization||''))return json(res,403,{error:'SCOPE_DENIED',code:'SCOPE_DENIED'});
